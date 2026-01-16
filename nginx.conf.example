@@ -1,0 +1,53 @@
+# NGINX Configuration for Portfolio Website
+# Copy this file to /etc/nginx/sites-available/portfolio
+# Then create a symlink: sudo ln -s /etc/nginx/sites-available/portfolio /etc/nginx/sites-enabled/
+
+server {
+    listen 80;
+    server_name your-domain.com www.your-domain.com;
+
+    # Point to the 'out' directory created by 'bun run build'
+    root /var/www/portfolio/out;
+    index.html;
+
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+
+    # Handle client-side routing - important for Next.js static export
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Cache static assets for better performance
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Gzip compression
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_types
+        text/plain
+        text/css
+        text/xml
+        text/javascript
+        application/x-javascript
+        application/xml+rss
+        application/javascript
+        application/json;
+
+    # Deny access to hidden files
+    location ~ /\. {
+        deny all;
+    }
+}
+
+# HTTPS Configuration (Optional - use Certbot to generate SSL certificates)
+# After running: sudo certbot --nginx -d your-domain.com -d www.your-domain.com
+# Certbot will automatically add HTTPS configuration to this file
